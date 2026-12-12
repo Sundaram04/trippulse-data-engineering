@@ -23,6 +23,8 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Run unit, MockMvc, and PostgreSQL Testcontainers tests
         run: mvn -B -f backend/pom.xml verify
+      - name: Build the Java 21 runtime image
+        run: docker build -t trippulse-backend-ci ./backend
       - uses: actions/upload-artifact@v7
         if: always()
         with:

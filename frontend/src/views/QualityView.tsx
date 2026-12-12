@@ -48,5 +48,8 @@ export function QualityView({ dashboard }: { dashboard: Dashboard }) {
         rows={trends.map((batch) => [monthLabel(batch.month), integer(batch.input), integer(batch.accepted), integer(batch.rejected), integer(batch.duplicates), <Status value={batch.input === batch.accepted + batch.rejected + batch.duplicates ? 'passed' : 'mismatch'} />])} />
       <p className="panel-note">Records rejected by validation were counted separately from accepted-trip duplicate candidates.</p>
     </Panel>
+    {quality.metrics && quality.metrics.length > 0 && <Panel title="Recorded validation metrics" description="Checks persisted to the warehouse audit table during the historical backfill.">
+      <DataTable headers={['Dataset month', 'Validation metric', 'Records']} rows={quality.metrics.map((metric) => [monthLabel(metric.month), readableKey(metric.name), integer(metric.count)])} />
+    </Panel>}
   </>;
 }

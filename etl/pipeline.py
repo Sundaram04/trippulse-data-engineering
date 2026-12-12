@@ -81,14 +81,14 @@ class Batch:
 def _availability(batch):
     loading.begin_batch(batch.dsn, batch.month, batch.run_key)
     for locator, path, _ in batch.sources():
-        check_available(str(path) if path.is_file() and not batch.fixture_dir else locator)
+        check_available(str(path) if path.is_file() and path.stat().st_size > 0 and not batch.fixture_dir else locator)
     return {'sources': 2}
 
 
 def _download(batch):
     artifacts = []
     for locator, path, pin in batch.sources():
-        digest = file_sha256(path) if path.is_file() and not batch.fixture_dir else None
+        digest = file_sha256(path) if path.is_file() and path.stat().st_size > 0 and not batch.fixture_dir else None
         if digest is None or (pin is not None and digest != pin):
             digest = copy_verified(locator, path, expected_sha256=pin)
         artifacts.append({'filename': path.name, 'sha256': digest, 'bytes': path.stat().st_size})
@@ -120,8 +120,10 @@ def _sample(batch):
     source, path, _ = batch.sources()[0]
     schema = _read(batch.path('schema.json'))
     columns = tuple(TYPES) + tuple(field for field in EXTRAS if field in schema['columns'])
-    sample_sha = sample_month(path, batch.path('sample.parquet'), batch.month, batch.sample_size, columns)
     raw_artifacts = _read(batch.path('download.json'))
+    if file_sha256(path) != raw_artifacts[0]['sha256']:
+        raise DataContractError('source changed between integrity verification and sampling')
+    sample_sha = sample_month(path, batch.path('sample.parquet'), batch.month, batch.sample_size, columns)
     signature = {'source_sha256': raw_artifacts[0]['sha256'], 'zone_sha256': raw_artifacts[1]['sha256'],
                  'source_row_count': schema['source_row_count'], 'sample_row_count': batch.sample_size,
                  'sampling_method': SAMPLING_METHOD, 'sample_sha256': sample_sha}

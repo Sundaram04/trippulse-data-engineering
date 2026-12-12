@@ -28,6 +28,7 @@ public class TripController {
 
     @GetMapping
     @Operation(summary = "Page through trips", description = "Filters are combined with AND. Pages are zero-based.")
+    @ApiResponse(responseCode = "200", description = "A page of matching trips", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "Invalid filters, page or sorting parameters")
     public PageResponse<TripResponse> trips(@Valid @ModelAttribute @ParameterObject TripQuery query) {
         return service.findTrips(query);
@@ -35,6 +36,7 @@ public class TripController {
 
     @GetMapping("/{id}")
     @Operation(summary = "Find a trip by warehouse ID")
+    @ApiResponse(responseCode = "200", description = "The matching trip", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "ID must be a positive integer")
     @ApiResponse(responseCode = "404", description = "Trip does not exist")
     public TripResponse trip(@PathVariable @Positive long id) {

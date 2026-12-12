@@ -10,7 +10,7 @@ backfill:
 	docker compose exec -T airflow python scripts/backfill.py --output /opt/trippulse/work/reconciliation.json
 
 verify-fixtures:
-	docker compose exec -T airflow python -m pytest etl/tests airflow/tests
+	docker compose exec -T airflow bash scripts/test_pipeline.sh
 
 stop:
 	docker compose down

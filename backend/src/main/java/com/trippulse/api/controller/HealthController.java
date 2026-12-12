@@ -20,7 +20,9 @@ public class HealthController {
 
     @GetMapping("/api/v1/health")
     @Operation(summary = "Check warehouse connectivity and access to the reporting schemas")
-    @ApiResponse(responseCode = "503", description = "The warehouse is unreachable or unready")
+    @ApiResponse(responseCode = "200", description = "Warehouse is ready", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "503", description = "The warehouse is unreachable or unready",
+            useReturnTypeSchema = true)
     public ResponseEntity<HealthResponse> health() {
         if (warehouse.ready()) {
             return ResponseEntity.ok(new HealthResponse("UP", "UP"));

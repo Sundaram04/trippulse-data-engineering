@@ -128,7 +128,7 @@ export default function App() {
         </div>
         <div className="topbar-actions">
           {snapshot && <span className="snapshot-marker"><i aria-hidden="true" /> Pipeline snapshot</span>}
-          {repository && <a className="topbar-link" href={repository} target="_blank" rel="noreferrer"><GitBranch size={16} aria-hidden="true" /><span>Repository</span><ArrowUpRight size={14} aria-hidden="true" /></a>}
+          {repository && <a aria-label="GitHub repository" className="topbar-link" href={repository} target="_blank" rel="noreferrer"><GitBranch size={16} aria-hidden="true" /><span>Repository</span><ArrowUpRight size={14} aria-hidden="true" /></a>}
         </div>
       </header>
       <main className="main-content" id="main-content" ref={main} tabIndex={-1}>{content}

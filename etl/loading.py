@@ -95,7 +95,7 @@ def load_dimensions(dsn, run_key, zones):
     with connect(dsn) as connection, connection.cursor() as cursor:
         cursor.executemany('''INSERT INTO warehouse.dim_taxi_zone (id, name, borough, service_zone)
             VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING''', zones)
-        stored = dict((row[0], tuple(row)) for row in connection.execute('SELECT id, name, borough, service_zone FROM warehouse.dim_taxi_zone').fetchall())
+        stored = {row[0]: tuple(row) for row in connection.execute('SELECT id, name, borough, service_zone FROM warehouse.dim_taxi_zone')}
         if any(stored[zone[0]] != zone for zone in zones):
             raise DataContractError('zone lookup conflicts with established warehouse labels')
         connection.execute('''INSERT INTO warehouse.dim_date (day)
@@ -205,7 +205,9 @@ def snapshot(dsn=None):
     analytics = hashlib.sha256()
     with connect(dsn) as connection:
         connection.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        count = _digest_query(connection, f'SELECT batch_month, {", ".join(FACT_FIELDS)} FROM warehouse.fact_trips ORDER BY fingerprint', facts)
+        fact_query = f'''SELECT id, batch_month, pickup_date, pickup_hour, {", ".join(FACT_FIELDS)}
+                         FROM warehouse.fact_trips ORDER BY fingerprint'''
+        count = _digest_query(connection, fact_query, facts)
         rows = _digest_query(connection, CUBE_QUERY + ' ORDER BY 1, 2, 3, 4, 5', analytics)
         analytics.update(b'\n[materialized hourly demand]\n')
         _digest_query(connection, 'SELECT * FROM analytics.hourly_zone_demand ORDER BY 1, 2, 3, 4', analytics)

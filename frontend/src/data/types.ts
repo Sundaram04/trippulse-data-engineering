@@ -48,9 +48,10 @@ export interface Dashboard {
   quality: {
     rejectionReasons: readonly { reason: string; count: number }[];
     trends?: readonly (RecordCounts & { month: string })[];
+    metrics?: readonly { month: string; name: string; count: number }[];
   };
   executionHistory: readonly Execution[];
-  rerun: { passed: boolean; before?: Row; after?: Row; runs?: number };
+  rerun: { passed: boolean; before?: Row; after?: Row; runs?: number; insertedOnRerun?: number; initialDurationSeconds?: number; rerunDurationSeconds?: number };
   api: { openapi: OpenApi; responses: Record<string, unknown> };
   sql: readonly { title: string; query: string; rows: readonly Row[] }[];
   testing: Partial<Record<'python' | 'java' | 'frontend', TestEvidence>>;

@@ -91,13 +91,18 @@ jobs:
           path: frontend/public/data
           if-no-files-found: error
           retention-days: 75
-      - name: Upload raw test reports
+      - name: Upload test and execution reports
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: full-run-test-evidence
           path: |
             .runtime/coverage-python.json
+            .runtime/reconciliation.json
+            .runtime/performance.json
+            .runtime/runs/*/*/manifest.json
+            .runtime/runs/*/*/quality.json
+            .runtime/runs/*/*/execution-report.json
             .runtime/junit-python.xml
             backend/target/site/jacoco/jacoco.xml
             backend/target/surefire-reports/TEST-*.xml

@@ -1,5 +1,5 @@
 import { Activity, CalendarDays, CircleCheck, CircleSlash, Clock3, CopyMinus, Database, DollarSign, MapPinned, Route, ShieldCheck } from 'lucide-react';
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { DemandCharts } from '../components/DemandCharts';
 import { DownloadLink, Metric, PageIntro } from '../components/Ui';
 import { aggregate, emptyFilters, monthsIn, qualityRate, type Filters } from '../data/analytics';
@@ -13,9 +13,10 @@ const localHours = Array.from({ length: 24 }, (_, hour) => ({ value: String(hour
 function Filter({ label, value, emptyLabel, options, onChange }: {
   label: string; value: string; emptyLabel: string; options: { value: string; label: string }[]; onChange: (value: string) => void;
 }) {
-  return <label className="filter"><span>{label}</span><select value={value} onChange={(event) => onChange(event.target.value)}>
+  const id = useId();
+  return <div className="filter"><label htmlFor={id}>{label}</label><select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="">{emptyLabel}</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-  </select></label>;
+  </select></div>;
 }
 
 export const dashboardTitles = { overview: 'Executive dashboard', demand: 'Demand analytics' };

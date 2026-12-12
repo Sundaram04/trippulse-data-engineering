@@ -105,6 +105,13 @@ def capture_api(base: str) -> dict:
     expected = set(responses) | {"/api/v1/trips", "/api/v1/trips/{id}"}
     if not expected.issubset(openapi["paths"]):
         raise ValueError("OpenAPI is missing one or more expected endpoints")
+    # Verify row-level routes against live data without exporting the rows.
+    page = request_json(base + "/api/v1/trips?page=0&size=1")
+    if page["totalElements"] != responses["/api/v1/dashboard/summary"]["tripCount"] or len(page["items"]) != 1:
+        raise ValueError("Live trip pagination disagrees with the warehouse summary")
+    row = page["items"][0]
+    if request_json(f"{base}/api/v1/trips/{row['id']}") != row:
+        raise ValueError("Live trip detail disagrees with the list response")
     # Drop host-specific servers from the recorded contract. Local Swagger stays interactive.
     openapi.pop("servers", None)
     return {"openapi": openapi, "responses": responses}

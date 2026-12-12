@@ -23,6 +23,7 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+      hibernate.type.java_time_use_direct_jdbc: true
   mvc:
     problemdetails:
       enabled: true

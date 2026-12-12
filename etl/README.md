@@ -30,9 +30,11 @@ Spark uses the first matching rejection condition as the primary reason. This ke
 
 The staging COPY loads classified candidates, rejects and duplicate ranks. The fact transaction binds the immutable source, inserts eligible facts once, preserves rejected records and quality measures, verifies the fact count and commits one reconciled audit row. Accepted records from an earlier execution of the same month count as accepted again. PostgreSQL uniqueness ensures they insert zero new rows. The audit and verified execution report expose this distinction.
 
+The audit’s success status indicates the warehouse commit. Airflow also records the status of the subsequent analytical refresh and export tasks. A failure after commit can be retried at the failed task using the same run key. The execution report records completion of all fifteen stages.
+
 ## Outputs
 
 - `execution-report.json` records status, row counts, source/sample identity, transaction duration and stage timings.
 - `quality.json` contains candidate, rejection and within-batch duplicate measurements.
 - `dashboard-data.json` contains one monthly aggregate cube at month, pickup zone, ISO weekday, pickup hour and payment type grain.
-- `python -m etl snapshot` hashes ordered warehouse facts, cube values and materialized demand to compare executions. The aggregate release script captures the validated dashboard and Java responses.
+- `python -m etl snapshot` hashes ordered warehouse facts, including API surrogate IDs, cube values and materialized demand to compare executions against the same warehouse. The aggregate release script captures the validated dashboard and Java responses.

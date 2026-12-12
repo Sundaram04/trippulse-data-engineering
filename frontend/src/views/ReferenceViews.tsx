@@ -23,7 +23,7 @@ export function SqlView({ dashboard }: { dashboard: Dashboard }) {
   const item = dashboard.sql[selection];
   return <>
     <PageIntro title="SQL analytics" description="Read the queries and their recorded PostgreSQL results from the published warehouse snapshot.">
-      <ExternalLink href={`${dashboard.repository}/blob/main/database/queries/analytics.sql`}>SQL source</ExternalLink>
+      <ExternalLink href={`${dashboard.repository}/blob/main/database/queries/demand.sql`}>SQL source</ExternalLink>
     </PageIntro>
     {item ? <div className="reference-layout">
       <aside className="picker" aria-label="SQL queries">
@@ -124,11 +124,11 @@ export function DocsView({ repository, dashboard }: { repository?: string; dashb
     { label: 'Source code', href: `${repository}/tree/main`, caption: 'Browse the platform implementation', icon: CodeXml },
     { label: 'Database ER diagram', href: `${repository}/blob/main/docs/database/README.md`, caption: 'Warehouse relationships and data dictionary', icon: Database },
     { label: 'Airflow DAG', href: `${repository}/blob/main/airflow/dags/nyc_taxi_monthly_etl.py`, caption: 'Schedule and task dependencies', icon: Workflow },
-    { label: 'SQL queries', href: `${repository}/blob/main/database/queries/analytics.sql`, caption: 'Warehouse analysis source', icon: SquareTerminal },
+    { label: 'SQL queries', href: `${repository}/blob/main/database/queries/demand.sql`, caption: 'Warehouse analysis source', icon: SquareTerminal },
     { label: 'API reference', href: `${repository}/blob/main/docs/api/README.md`, caption: 'Local service and Swagger documentation', icon: Braces },
     { label: 'Testing reports', href: `${repository}/tree/main/reports/testing`, caption: 'Coverage and integration evidence', icon: FileCheck2 },
     { label: 'Rerun report', href: `${repository}/tree/main/reports/reconciliation`, caption: 'Historical loads and idempotency evidence', icon: FileText },
-    { label: 'GitHub Actions executions', href: dashboard?.workflowUrl ?? `${repository}/actions`, caption: 'GitHub Actions run and artifacts', icon: RadioTower },
+    { label: 'GitHub Actions executions', href: dashboard?.workflowUrl || `${repository}/actions`, caption: 'GitHub Actions run and artifacts', icon: RadioTower },
     { label: 'Operational runbook', href: `${repository}/blob/main/docs/runbooks/operations.md`, caption: 'Recovery and troubleshooting', icon: BookOpen },
   ] : [];
   return <>

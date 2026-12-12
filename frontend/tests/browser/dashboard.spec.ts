@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { dashboard, geojson } from '../fixture';
 
-test('renders accepted trips and applies intersecting filters to the chart data', async ({ page }) => {
+test('renders accepted trips and applies intersecting filters to the chart data', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
   await page.route('**/data/dashboard.json', (route) => route.fulfill({ json: dashboard }));
   await page.route('**/data/taxi-zones.geojson', (route) => route.fulfill({ json: geojson }));
   await page.goto('/');
@@ -9,6 +13,7 @@ test('renders accepted trips and applies intersecting filters to the chart data'
   await expect(page.getByTestId('accepted-records')).toHaveText('20');
   await expect(page.getByRole('img', { name: 'Monthly demand chart' }).locator('canvas').first()).toBeVisible();
   await expect(page.getByRole('img', { name: 'Geographic pickup demand chart' }).locator('canvas').first()).toBeAttached();
+  await testInfo.attach('Fixture dashboard rendering', { body: await page.screenshot(), contentType: 'image/png' });
   await page.getByRole('link', { name: 'Demand analytics' }).click();
   await page.getByLabel('Month', { exact: true }).selectOption('2024-01');
   await page.getByLabel('Borough', { exact: true }).selectOption('Queens');
@@ -24,6 +29,7 @@ test('renders accepted trips and applies intersecting filters to the chart data'
   await page.getByRole('button', { name: 'Reset filters' }).click();
   await expect(page.getByTestId('filtered-trips')).toHaveText('20');
   await expect(details.getByRole('cell', { name: 'Feb 2024' })).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });
 
 test('offers navigable evidence and handles mobile layout without horizontal overflow', async ({ page }) => {

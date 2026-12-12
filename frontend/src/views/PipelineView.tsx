@@ -19,7 +19,7 @@ export function PipelineView({ dashboard }: { dashboard: Dashboard }) {
 
   return <>
     <PageIntro title="Data engineering pipeline" description="Airflow executions, batch reconciliation and rerun evidence from the published snapshot.">
-      <ExternalLink href={workflowUrl}>Workflow execution</ExternalLink>
+      <ExternalLink href={workflowUrl || `${dashboard.repository}/actions`}>Workflow execution</ExternalLink>
     </PageIntro>
     <div className="metrics-grid grid-three">
       <Metric icon={CalendarDays} label="Successful monthly batches" value={integer(successful)} />
@@ -39,6 +39,11 @@ export function PipelineView({ dashboard }: { dashboard: Dashboard }) {
     <Panel title="Idempotent rerun verification" description="Warehouse fingerprints and analytics before and after replaying the historical batches."
       action={<Status value={rerun.passed ? 'passed' : 'verification_failed'} />}>
       {rerun.runs !== undefined && <p className="panel-note"><CheckCircle2 aria-hidden="true" size={16} /> {integer(rerun.runs)} executions evaluated by the rerun check.</p>}
+      {rerun.insertedOnRerun !== undefined && <DataTable headers={['Check', 'Measured result']} rows={[
+        ['Records inserted on rerun', integer(rerun.insertedOnRerun)],
+        ['Initial backfill duration', durationLabel(rerun.initialDurationSeconds)],
+        ['Rerun duration', durationLabel(rerun.rerunDurationSeconds)],
+      ]} />}
       <DataTable headers={['Check', 'Before rerun', 'After rerun']}
         rows={checks.map((key) => [readableKey(key), <code className="hash-text">{String(rerun.before?.[key] ?? '—')}</code>, <code className="hash-text">{String(rerun.after?.[key] ?? '—')}</code>])} />
     </Panel>

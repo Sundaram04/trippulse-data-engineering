@@ -5,6 +5,15 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/zrender/')) return 'chart-renderer';
+        },
+      },
+    },
+  },
   test: {
     include: ['tests/unit/**/*.test.ts'],
     coverage: {

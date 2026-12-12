@@ -71,6 +71,10 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- Exercise NYC wall-clock serialization with a non-UTC JVM. -->
+                    <argLine>@{argLine} -Duser.timezone=Asia/Kolkata</argLine>
+                </configuration>
                 <executions>
                     <execution>
                         <goals>

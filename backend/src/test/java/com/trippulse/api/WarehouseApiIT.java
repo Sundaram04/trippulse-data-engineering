@@ -103,6 +103,15 @@ class WarehouseApiIT {
     }
 
     @Test
+    void sortsAnUnfilteredPageByWarehouseId() throws Exception {
+        mvc.perform(get("/api/v1/trips").param("sort", "id"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.items[0].id").value(3))
+                .andExpect(jsonPath("$.items[2].id").value(1));
+    }
+
+    @Test
     void servesTimezoneLocalHourSeriesIncludingZeroCounts() throws Exception {
         mvc.perform(get("/api/v1/analytics/hourly-demand").param("month", "2024-01"))
                 .andExpect(status().isOk())
@@ -171,7 +180,8 @@ class WarehouseApiIT {
         mvc.perform(get("/api/v1/pipeline/execution-history").param("status", "SUCCEEDED").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(3))
-                .andExpect(jsonPath("$.items[0].runKey").value("feb-initial"));
+                .andExpect(jsonPath("$.items[0].runKey").value("feb-initial"))
+                .andExpect(jsonPath("$.items[0].finishedAt").value("2024-08-01T15:00:03Z"));
         mvc.perform(get("/api/v1/pipeline/execution-history").param("status", "anything"))
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/pipeline/data-quality").param("month", "2024-01"))
@@ -179,6 +189,21 @@ class WarehouseApiIT {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].metricName").value("reject.invalid_timestamp"))
                 .andExpect(jsonPath("$[0].metricValue").value(1));
+    }
+
+    @Test
+    void capturesAllMonthsAndAttemptsWithoutPipelineFilters() throws Exception {
+        mvc.perform(get("/api/v1/pipeline/batches"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+        mvc.perform(get("/api/v1/pipeline/execution-history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(4));
+        mvc.perform(get("/api/v1/pipeline/data-quality"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].month").value("2024-01"))
+                .andExpect(jsonPath("$[1].month").value("2024-02"));
     }
 
     @Test
@@ -190,7 +215,9 @@ class WarehouseApiIT {
         mvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths.length()").value(15))
-                .andExpect(jsonPath("$.paths['/api/v1/trips'].get.responses['200']").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/trips'].get.responses['200'].content.*.schema").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/trips/{id}'].get.responses['200'].content.*.schema").exists())
+                .andExpect(jsonPath("$.paths['/api/v1/health'].get.responses['200'].content.*.schema").exists())
                 .andExpect(jsonPath("$.components.schemas.TripResponse.properties.id").exists());
         mvc.perform(get("/swagger-ui.html"))
                 .andExpect(status().isFound())

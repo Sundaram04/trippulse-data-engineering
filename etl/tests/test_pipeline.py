@@ -1,6 +1,6 @@
 import os
-from pathlib import Path
 from datetime import date
+from pathlib import Path
 
 import psycopg
 import pytest

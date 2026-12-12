@@ -22,7 +22,7 @@ def main(argv=None):
     stage.add_argument('stage', choices=STAGES)
     for command in (run, stage):
         command.add_argument('--month', required=True)
-        command.add_argument('--run-key', required=command == stage)
+        command.add_argument('--run-key', required=command is stage)
         command.add_argument('--sample-size', type=int, default=200000)
         command.add_argument('--work-dir')
         command.add_argument('--fixture-dir')
