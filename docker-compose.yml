@@ -1,0 +1,90 @@
+name: trippulse
+
+x-airflow-common: &airflow-common
+  image: trippulse-airflow:3.4.1
+  user: '${TRIPPULSE_AIRFLOW_UID:-50000}:0'
+  build:
+    context: .
+    dockerfile: airflow/Dockerfile
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__DAGS_FOLDER: /opt/trippulse/airflow/dags
+    AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'false'
+    AIRFLOW__CORE__PARALLELISM: '2'
+    AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: '10'
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${TRIPPULSE_AIRFLOW_DB_PASSWORD:?Run python scripts/init_env.py}@postgres:5432/airflow
+    AIRFLOW__API__HOST: '0.0.0.0'
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://127.0.0.1:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${TRIPPULSE_AIRFLOW_JWT_SECRET:?Run python scripts/init_env.py}
+    AIRFLOW__CORE__FERNET_KEY: ${TRIPPULSE_AIRFLOW_FERNET_KEY:?Run python scripts/init_env.py}
+    TRIPPULSE_DSN: postgresql://trippulse:${TRIPPULSE_DB_PASSWORD:?Run python scripts/init_env.py}@postgres:5432/trippulse
+    TRIPPULSE_WORK_DIR: /opt/trippulse/work
+    TRIPPULSE_HISTORICAL_ONLY: ${TRIPPULSE_HISTORICAL_ONLY:-0}
+    TRIPPULSE_FIXTURE_DIR: ${TRIPPULSE_FIXTURE_DIR:-}
+    TRIPPULSE_READER_PASSWORD: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
+  volumes:
+    - ./.runtime:/opt/trippulse/work
+  init: true
+
+services:
+  postgres:
+    image: postgres:17.9-bookworm
+    environment:
+      POSTGRES_DB: trippulse
+      POSTGRES_USER: trippulse
+      POSTGRES_PASSWORD: ${TRIPPULSE_DB_PASSWORD:?Run python scripts/init_env.py}
+      TRIPPULSE_AIRFLOW_DB_PASSWORD: ${TRIPPULSE_AIRFLOW_DB_PASSWORD:?Run python scripts/init_env.py}
+      TRIPPULSE_READER_PASSWORD: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    ports:
+      - '127.0.0.1:${TRIPPULSE_DB_PORT:-5434}:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U trippulse -d trippulse']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *airflow-common
+    command: ['bash', '/opt/trippulse/scripts/migrate.sh']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  airflow:
+    <<: *airflow-common
+    command: ['airflow', 'standalone']
+    ports:
+      - '127.0.0.1:${TRIPPULSE_AIRFLOW_PORT:-8088}:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8080/api/v2/monitor/health']
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 25s
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/trippulse
+      SPRING_DATASOURCE_USERNAME: trippulse_reader
+      SPRING_DATASOURCE_PASSWORD: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
+    ports:
+      - '127.0.0.1:${TRIPPULSE_API_PORT:-8080}:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./frontend
+    ports:
+      - '127.0.0.1:${TRIPPULSE_WEB_PORT:-4173}:80'
+
+volumes:
+  postgres_data:

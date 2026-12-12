@@ -1,0 +1,1 @@
+"""TripPulse monthly batch pipeline."""

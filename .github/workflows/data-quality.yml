@@ -1,0 +1,50 @@
+name: Data Quality Verification
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Start an isolated fixture warehouse and scheduler
+        run: |
+          python scripts/init_env.py --historical-only --fixtures
+          docker compose config --quiet
+          docker compose build airflow
+          docker compose up -d --wait postgres airflow
+      - name: Test validation, transactional loading and DAG configuration
+        run: docker compose exec -T airflow bash scripts/test_pipeline.sh
+      - name: Backfill a fixture month and verify its rerun
+        run: |
+          docker compose exec -T airflow python scripts/backfill.py \
+            --single-month 2024-01 --sample-size 12 --timeout 600 \
+            --output /opt/trippulse/work/fixture-reconciliation.json
+      - name: Report fixture evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fixture-data-quality
+          path: |
+            .runtime/coverage-python.json
+            .runtime/junit-python.xml
+            .runtime/fixture-reconciliation.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - name: Show component status on failure
+        if: failure()
+        run: docker compose ps -a
+      - name: Stop services
+        if: always()
+        run: if test -f .env; then docker compose down; fi

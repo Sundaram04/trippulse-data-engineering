@@ -1,0 +1,18 @@
+{
+  "publisher": "New York City Taxi and Limousine Commission",
+  "catalog_url": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+  "verified_on": "2026-12-13",
+  "taxi_zone_lookup": {
+    "source_url": "https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv",
+    "source_filename": "taxi_zone_lookup.csv",
+    "sha256": "1a99e105092230f8620f301edcca7f80d3080642ff404d28ed957d3fa222c8ed"
+  },
+  "batches": {
+    "2024-01": {"source_filename": "yellow_tripdata_2024-01.parquet", "source_row_count": 2964624, "sha256": "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510"},
+    "2024-02": {"source_filename": "yellow_tripdata_2024-02.parquet", "source_row_count": 3007526, "sha256": "c76c43c18c6c6664080dd920baab4928988d5786a6b65980792ca7cd796f9f20"},
+    "2024-03": {"source_filename": "yellow_tripdata_2024-03.parquet", "source_row_count": 3582628, "sha256": "2d4cdc8fb96726cdd3803b13b02d2e61e71d45720aff0ebc693a8bdd1f249823"},
+    "2024-04": {"source_filename": "yellow_tripdata_2024-04.parquet", "source_row_count": 3514289, "sha256": "ce37f736c7cf9e92164c850ef2b502a8f7bb590fc1804b6edbcb80293da01b89"},
+    "2024-05": {"source_filename": "yellow_tripdata_2024-05.parquet", "source_row_count": 3723833, "sha256": "1974230be2b5a3ea92e47b5eb77f32dbf1de896d81ad8df4ab6faba52749ad23"},
+    "2024-06": {"source_filename": "yellow_tripdata_2024-06.parquet", "source_row_count": 3539193, "sha256": "677cf14c8347f745b583f012fbdba072334c6c4efa17bfd6a64369f2ba30329c"}
+  }
+}
