@@ -25,6 +25,8 @@ The six historical months are Airflow backfills from January through June 2024. 
 docker compose exec -T airflow python scripts/backfill.py --output /opt/trippulse/work/reconciliation.json
 ~~~
 
+Airflow can reuse its display run ID for a historical interval. The verifier assigns each backfill an independent verification_group in the DAG run configuration for separate warehouse audit rows. If you create backfills directly in Airflow, use a distinct verification_group for each new execution and keep the group when retrying failed tasks.
+
 For a fixture rehearsal use a separate disposable stack created with python scripts/init_env.py --historical-only --fixtures. Use --single-month 2024-01 --sample-size 12 with the verifier. Fixture fingerprints and official source fingerprints are incompatible for the same batch month by design.
 
 ## Investigate a failure and recover

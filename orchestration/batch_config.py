@@ -29,3 +29,12 @@ def sample_size(config: dict[str, Any]) -> int:
     if type(size) is not int or not 1 <= size <= 200_000:
         raise ValueError("sample_size must be an integer from 1 to 200000")
     return size
+
+
+def audit_run_key(run_id: str, config: dict[str, Any]) -> str:
+    group = config.get("verification_group")
+    if group is None:
+        return run_id
+    if not isinstance(group, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", group):
+        raise ValueError("verification_group must use 1–64 letters, digits, underscores or hyphens")
+    return f"{run_id}::{group}"

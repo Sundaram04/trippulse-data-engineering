@@ -134,8 +134,8 @@ def report_run(row: dict) -> dict:
 
 
 def batch_reports(cursor, reconciliation: dict) -> tuple[list, list, dict]:
-    initial_ids = reconciliation["initial"]["runIds"]
-    run_keys = initial_ids + reconciliation["rerun"]["runIds"]
+    initial_ids = reconciliation["initial"]["warehouseRunKeys"]
+    run_keys = initial_ids + reconciliation["rerun"]["warehouseRunKeys"]
     history = [
         report_run(row)
         for row in cursor.execute(

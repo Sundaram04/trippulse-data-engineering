@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from orchestration.batch_config import batch_month, sample_size
+from orchestration.batch_config import audit_run_key, batch_month, sample_size
 
 
 INTERVAL = datetime(2024, 3, 1, tzinfo=timezone.utc)
@@ -34,3 +34,12 @@ def test_default_and_fixture_sample_size():
     for invalid in (True, "12", 0, 200_001):
         with pytest.raises(ValueError, match="sample_size"):
             sample_size({"sample_size": invalid})
+
+
+def test_backfill_passes_use_distinct_audit_keys_for_reused_airflow_run_id():
+    run_id = "backfill__2024-02-01T00:00:00+00:00"
+    assert audit_run_key(run_id, {"verification_group": "test-initial"}) == run_id + "::test-initial"
+    assert audit_run_key(run_id, {"verification_group": "test-rerun"}) == run_id + "::test-rerun"
+    assert audit_run_key("manual-execution", {}) == "manual-execution"
+    with pytest.raises(ValueError, match="verification_group"):
+        audit_run_key(run_id, {"verification_group": "../unsafe"})

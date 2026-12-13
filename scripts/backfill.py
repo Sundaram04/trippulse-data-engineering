@@ -14,6 +14,7 @@ from airflow import settings
 from sqlalchemy import text
 
 from etl.pipeline import STAGES
+from orchestration.batch_config import audit_run_key
 
 DAG_ID = "nyc_taxi_monthly_etl"
 MONTHS = tuple(f"2024-{month:02d}" for month in range(1, 7))
@@ -39,7 +40,11 @@ def metadata_runs(group: str) -> list[dict]:
                 SELECT dr.run_id, dr.state, dr.data_interval_start,
                        (SELECT count(*) FROM task_instance ti
                         WHERE ti.dag_id=dr.dag_id AND ti.run_id=dr.run_id
-                          AND ti.state='success') AS succeeded_tasks
+                          AND ti.working_set IS TRUE AND ti.state='success') AS succeeded_tasks,
+                       ARRAY(SELECT ti.task_id FROM task_instance ti
+                             WHERE ti.dag_id=dr.dag_id AND ti.run_id=dr.run_id
+                               AND ti.working_set IS TRUE AND ti.state='failed'
+                             ORDER BY ti.task_id) AS failed_tasks
                 FROM dag_run dr
                 WHERE dr.dag_id=:dag AND dr.run_type='backfill'
                   AND dr.conf ->> 'verification_group'=:run_group
@@ -66,7 +71,7 @@ def run_backfill(group: str, months: tuple[str, ...], size: int, timeout: int) -
         if states != last_states:
             print(f"{group}: {states}", flush=True)
             last_states = states
-        failed = [row["run_id"] for row in runs if row["state"] == "failed"]
+        failed = [(row["run_id"], row["failed_tasks"]) for row in runs if row["state"] == "failed"]
         if failed:
             raise RuntimeError(f"Airflow backfill failed: {failed}")
         if len(runs) == len(months) and all(row["state"] == "success" for row in runs):
@@ -75,6 +80,9 @@ def run_backfill(group: str, months: tuple[str, ...], size: int, timeout: int) -
                 raise RuntimeError(f"Backfill completed with unexpected intervals or tasks: {runs}")
             return {
                 "runIds": [row["run_id"] for row in runs],
+                "warehouseRunKeys": [
+                    audit_run_key(row["run_id"], {"verification_group": group}) for row in runs
+                ],
                 "durationSeconds": round(time.monotonic() - start, 3),
                 "taskCount": sum(row["succeeded_tasks"] for row in runs),
             }
@@ -137,8 +145,8 @@ def main() -> None:
     repeat = run_backfill(f"{group}-rerun", months, args.sample_size, args.timeout)
     after = snapshot()
     dsn = os.environ["TRIPPULSE_DSN"]
-    first_audit = audit_runs(dsn, initial["runIds"])
-    repeat_audit = audit_runs(dsn, repeat["runIds"])
+    first_audit = audit_runs(dsn, initial["warehouseRunKeys"])
+    repeat_audit = audit_runs(dsn, repeat["warehouseRunKeys"])
     verify(first_audit, repeat_audit, before, after, args.sample_size, months)
     report = {
         "passed": True,

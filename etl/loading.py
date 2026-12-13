@@ -186,7 +186,8 @@ def refresh_analytics(dsn, month):
 def export_month(dsn, month):
     with connect(dsn) as connection:
         rows = connection.execute(CUBE_QUERY + ' WHERE batch_month = %s ORDER BY 1, 2, 3, 4, 5', (month,)).fetchall()
-    return [[row[0].strftime('%Y-%m'), *row[1:7], float(row[7]), float(row[8]), float(row[9])] for row in rows]
+    return [[date.strftime('%Y-%m'), zone, weekday, hour, payment, trips, float(distance), duration, float(fare), float(total)]
+            for date, zone, weekday, hour, payment, trips, distance, duration, fare, total in rows]
 
 
 def _digest_query(connection, statement, digest):

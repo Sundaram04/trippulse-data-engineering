@@ -1,3 +1,4 @@
+import json
 import os
 from datetime import date
 from pathlib import Path
@@ -41,6 +42,10 @@ def test_pipeline_rerun_keeps_counts_fingerprints_and_analytics(pg_dsn, fixture_
         assert batch['status'] == 'SUCCEEDED'
     assert (initial['inserted_count'], rerun['inserted_count']) == (4, 0)
     assert initial['dataset_fingerprint'] == rerun['dataset_fingerprint']
+    exported = next((tmp_path / 'runs/2024-01').glob('*/dashboard-data.json'))
+    cube = json.loads(exported.read_text(encoding='utf-8'))['cube']
+    assert sum(row[6] for row in cube) == pytest.approx(28.9)
+    assert sum(row[7] for row in cube) == 7920
 
     with psycopg.connect(pg_dsn) as connection:
         assert connection.execute('SELECT sum(trip_count) FROM analytics.hourly_zone_demand').fetchone()[0] == 4

@@ -6,7 +6,7 @@ from airflow.sdk import DAG, get_current_context, task
 from airflow.timetables.interval import CronDataIntervalTimetable
 
 from etl.pipeline import STAGES, execute_stage, record_failure
-from orchestration.batch_config import batch_month, sample_size
+from orchestration.batch_config import audit_run_key, batch_month, sample_size
 
 
 LOGGER = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ def parameters(context):
     config = dict(run.conf or {})
     return (
         batch_month(str(run.run_type), context.get("data_interval_start"), config),
-        run.run_id,
+        audit_run_key(run.run_id, config),
         sample_size(config),
     )
 
