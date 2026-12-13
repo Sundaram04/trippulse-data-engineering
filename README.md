@@ -23,7 +23,9 @@ The pickup map groups the official shared outlines for Corona (56/57) and the ha
 
 ## Dashboard previews
 
-[Desktop screenshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-desktop.png) · [Mobile screenshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-mobile.png)
+![TripPulse executive dashboard with the validated TLC snapshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-desktop.png)
+
+[Mobile screenshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-mobile.png)
 
 ## Architecture
 
@@ -62,13 +64,15 @@ docker compose exec -T airflow python scripts/backfill.py --output /opt/trippuls
 - Start the dashboard with `docker compose up -d --build frontend`. Copy a validated release artifact into `frontend/public/data` before building to explore the measured snapshot locally.
 - The full [runbook](docs/runbooks/operations.md) covers single-month runs, tests, recovery, performance measurements, snapshot export and redeployment.
 
-## Verification and performance
+## Measured release
 
-Every monthly batch reconciles input to accepted unique facts, rejected records and duplicate records. The full workflow runs both six-month Airflow backfills against one warehouse and compares ordered fact and analytics hashes before and after. It records each execution including reruns that insert zero rows. The workflow compares the exported aggregates with the live API and runs browser checks before the Pages deployment.
+The January–June 2024 Airflow backfill processed **1,200,000 input rows**. It accepted **1,196,128 unique trips (99.68%)**, rejected **3,872 rows**, and classified **0 rows as duplicates**. The 18:00 NYC pickup hour was busiest with **85,776 trips**. Midtown Center led pickup zones with **56,418 trips**.
 
-PostgreSQL performance evidence records repeated `EXPLAIN (ANALYZE, BUFFERS)` measurements on the same data and query with and without the tested index. Use the actual execution plans and environment when interpreting timing. [Performance evidence](reports/performance/README.md)
+- **Airflow and idempotency.** The initial backfill took 393.429 seconds. The rerun took 343.543 seconds and inserted zero rows. All 12 audit executions reconciled, all 180 task instances succeeded, and the fact and analytics SHA-256 checksums matched. Both passes and the independent verification took 775.405 seconds. [Successful full run](https://github.com/Sundaram04/trippulse-data-engineering/actions/runs/49080345736) · [Reconciliation evidence](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/reconciliation.json)
+- **SQL performance.** The January JFK hourly query produced the same result in both variants. Five warm-cache runs measured a median of 3.478 ms with the composite index and 55.794 ms without it on PostgreSQL 17.9. [Execution plans and measurements](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/performance.json)
+- **Testing.** The release passed 24 Python and Airflow tests, 26 Java tests, and five Playwright browser tests. ETL application line coverage was 89.43% and Java coverage was 96.72%. The release validated the live API against the warehouse and browser-tested the measured snapshot at desktop and mobile sizes. [Test reports](https://github.com/Sundaram04/trippulse-data-engineering/actions/runs/49080345736/artifacts/16662293523)
 
-[Data quality](reports/data-quality/README.md) · [Reconciliation](reports/reconciliation/README.md) · [Testing and coverage](reports/testing/README.md) · [GitHub Actions executions](https://github.com/Sundaram04/trippulse-data-engineering/actions)
+[Data quality](reports/data-quality/README.md) · [Reconciliation](reports/reconciliation/README.md) · [Testing and coverage](reports/testing/README.md) · [Full dataset manifest](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/manifests.json) · [GitHub Actions executions](https://github.com/Sundaram04/trippulse-data-engineering/actions)
 
 ## Engineering choices
 

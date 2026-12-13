@@ -13,6 +13,13 @@ test('renders and filters the real warehouse-backed release on desktop', async (
   const accepted = Number((await page.getByTestId('accepted-records').innerText()).replaceAll(',', ''));
   expect(accepted).toBeGreaterThan(0);
   expect(accepted).toBeLessThanOrEqual(1_200_000);
+  await expect.poll(() => page.locator('.snapshot-strip .metric-value').evaluateAll((values) =>
+    values.every((value) => {
+      const text = document.createRange();
+      text.selectNodeContents(value);
+      const lines = text.getClientRects();
+      return lines.length === 1 && lines[0].width <= value.getBoundingClientRect().width + 0.5;
+    }))).toBe(true);
   await expect(page.getByRole('img', { name: 'Monthly demand chart' }).locator('canvas').first()).toBeVisible();
   await expect(page.getByRole('img', { name: 'Geographic pickup demand chart' }).locator('canvas').first()).toBeAttached();
   await page.screenshot({ path: 'test-results/dashboard-desktop.png', animations: 'disabled' });

@@ -79,14 +79,14 @@ p { margin: 0; }
 .snapshot-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: linear-gradient(112deg, #112e44, #103646); color: #fff; border: 1px solid #153b4e; border-radius: var(--radius); overflow: hidden; margin-bottom: 14px; }
 .metric { min-width: 0; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 11px; }
 .metric + .metric { min-width: 0; }
-.snapshot-strip .metric { min-height: 122px; border: 0; border-radius: 0; background: transparent; padding: 15px 17px; }
+.snapshot-strip .metric { min-height: 122px; border: 0; border-radius: 0; background: transparent; padding: 15px 17px; container-type: inline-size; }
 .snapshot-strip .metric + .metric { border-left: 1px solid #365465; }
 .metric-label { display: flex; gap: 7px; align-items: center; font-size: 12px; color: #466173; font-weight: 690; line-height: 1.2; }
 .metric-icon { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; background: #eaf6f4; color: #08756c; border-radius: 7px; }
 .snapshot-strip .metric-icon { color: #76ddd0; background: #244b56; }
 .snapshot-strip .metric-label { color: #d8e8ef; }
 .metric-value { margin-top: 8px; font-variant-numeric: tabular-nums; font-size: clamp(16px, 1.7vw, 25px); font-weight: 760; letter-spacing: -.042em; line-height: 1.15; overflow-wrap: anywhere; }
-.snapshot-strip .metric-value { margin-top: 10px; font-size: clamp(23px, 2.65vw, 38px); }
+.snapshot-strip .metric-value { margin-top: 10px; font-size: clamp(14px, 16cqi, 38px); white-space: nowrap; }
 .snapshot-strip .success-metric .metric-value { color: #82ead9; }
 .metric-hint { margin-top: 5px; color: var(--muted); font-size: 10.75px; line-height: 1.35; }
 .snapshot-strip .metric-hint { color: #afc8d5; }
@@ -219,7 +219,6 @@ tbody tr:nth-child(even) { background: #fafcfd; }
 }
 @media (max-width: 1050px) {
   .metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .snapshot-strip .metric-value { font-size: 22px; }
   .snapshot-strip .metric { min-height: 105px; }
   .span-5, .span-7 { grid-column: span 6; }
   .docs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

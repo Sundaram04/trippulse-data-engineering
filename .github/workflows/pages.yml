@@ -62,11 +62,16 @@ jobs:
           github-token: ${{ github.token }}
       - name: Validate release evidence
         run: python scripts/validate_release.py frontend/public/data
-      - name: Build production frontend
+      - name: Verify and build the production frontend with the measured snapshot
         working-directory: frontend
+        env:
+          TRIPPULSE_REAL_SNAPSHOT: '1'
         run: |
           npm ci
           npm run test:coverage
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+          cp test-results/dashboard-desktop.png test-results/dashboard-mobile.png public/data/evidence/
           npm run build
       - uses: actions/upload-pages-artifact@v4
         with:
