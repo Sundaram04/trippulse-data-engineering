@@ -37,7 +37,7 @@ def metadata_runs(group: str) -> list[dict]:
     with settings.Session() as session:
         rows = session.execute(
             text("""
-                SELECT dr.run_id, dr.state, dr.data_interval_start,
+                SELECT dr.run_id, dr.state, dr.data_interval_start, b.completed_at,
                        (SELECT count(*) FROM task_instance ti
                         WHERE ti.dag_id=dr.dag_id AND ti.run_id=dr.run_id
                           AND ti.working_set IS TRUE AND ti.state='success') AS succeeded_tasks,
@@ -45,7 +45,7 @@ def metadata_runs(group: str) -> list[dict]:
                              WHERE ti.dag_id=dr.dag_id AND ti.run_id=dr.run_id
                                AND ti.working_set IS TRUE AND ti.state='failed'
                              ORDER BY ti.task_id) AS failed_tasks
-                FROM dag_run dr
+                FROM dag_run dr JOIN backfill b ON b.id=dr.backfill_id
                 WHERE dr.dag_id=:dag AND dr.run_type='backfill'
                   AND dr.conf ->> 'verification_group'=:run_group
                 ORDER BY dr.data_interval_start
@@ -67,14 +67,19 @@ def run_backfill(group: str, months: tuple[str, ...], size: int, timeout: int) -
     last_states = None
     while time.monotonic() - start < timeout:
         runs = metadata_runs(group)
-        states = tuple((row["state"], row["succeeded_tasks"]) for row in runs)
+        states = tuple(
+            (row["state"], row["succeeded_tasks"], row["completed_at"] is not None)
+            for row in runs
+        )
         if states != last_states:
             print(f"{group}: {states}", flush=True)
             last_states = states
         failed = [(row["run_id"], row["failed_tasks"]) for row in runs if row["state"] == "failed"]
         if failed:
             raise RuntimeError(f"Airflow backfill failed: {failed}")
-        if len(runs) == len(months) and all(row["state"] == "success" for row in runs):
+        if len(runs) == len(months) and all(
+            row["state"] == "success" and row["completed_at"] is not None for row in runs
+        ):
             actual = tuple(row["data_interval_start"].strftime("%Y-%m") for row in runs)
             if actual != months or any(row["succeeded_tasks"] != len(STAGES) for row in runs):
                 raise RuntimeError(f"Backfill completed with unexpected intervals or tasks: {runs}")

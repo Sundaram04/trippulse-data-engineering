@@ -6,6 +6,7 @@ import type { BarSeriesOption, HeatmapSeriesOption, LineSeriesOption, MapSeriesO
 import type { GridComponentOption, LegendComponentOption, TooltipComponentOption, VisualMapComponentOption } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import { useEffect, useRef } from 'react';
+import { zoneMapName } from '../data/geography';
 import type { ZoneBoundaries } from '../data/types';
 
 echarts.use([BarChart, HeatmapChart, LineChart, MapChart, PieChart, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent, CanvasRenderer]);
@@ -14,12 +15,6 @@ export type PlotOption = ComposeOption<
   BarSeriesOption | HeatmapSeriesOption | LineSeriesOption | MapSeriesOption | PieSeriesOption
   | GridComponentOption | LegendComponentOption | TooltipComponentOption | VisualMapComponentOption
 >;
-
-export const zoneMapName = 'nyc-tlc-zones';
-
-export function zoneId(properties: Record<string, unknown>) {
-  return Number(properties.LocationID ?? properties.location_id ?? properties.locationId ?? properties.locationid ?? properties.id);
-}
 
 export default function Plot({ label, option, boundaries, className = '' }: { label: string; option: PlotOption; boundaries?: ZoneBoundaries; className?: string }) {
   const element = useRef<HTMLDivElement>(null);
@@ -36,14 +31,11 @@ export default function Plot({ label, option, boundaries, className = '' }: { la
 
   useEffect(() => {
     if (boundaries) {
-      const collection = {
-        ...boundaries,
-        features: boundaries.features.map((feature) => ({
-          ...feature, properties: { ...feature.properties, name: String(zoneId(feature.properties)) },
-        })),
-      };
-      echarts.registerMap(zoneMapName, collection as Parameters<typeof echarts.registerMap>[1]);
+      echarts.registerMap(zoneMapName, boundaries as Parameters<typeof echarts.registerMap>[1]);
     }
+  }, [boundaries]);
+
+  useEffect(() => {
     chart.current?.setOption({ ...option, animation: !matchMedia('(prefers-reduced-motion: reduce)').matches }, { notMerge: true });
   }, [boundaries, option]);
 

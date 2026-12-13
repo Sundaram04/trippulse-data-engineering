@@ -19,6 +19,8 @@ TripPulse samples 200,000 input rows from each January–June 2024 Yellow Taxi P
 
 [NYC TLC trip data and zone lookup](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) · [Official NYC Taxi Zone polygons](https://data.cityofnewyork.us/Transportation/NYC-Taxi-Zones/8meu-9t5y)
 
+The pickup map groups the official shared outlines for Corona (56/57) and the harbor islands (103/104/105). Filters and zone rankings retain their individual TLC location IDs.
+
 ## Dashboard previews
 
 [Desktop screenshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-desktop.png) · [Mobile screenshot](https://sundaram04.github.io/trippulse-data-engineering/data/evidence/dashboard-mobile.png)

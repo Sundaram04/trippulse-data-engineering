@@ -193,6 +193,7 @@ def export_month(dsn, month):
 def _digest_query(connection, statement, digest):
     count = 0
     with connection.cursor(name='trip_pulse_digest') as cursor:
+        cursor.itersize = 8192
         cursor.execute(statement)
         for row in cursor:
             digest.update(json.dumps(row, separators=(',', ':'), default=str).encode('utf-8'))

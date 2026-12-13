@@ -1,13 +1,13 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { MapPin } from 'lucide-react';
 import { weekdays, type Analytics } from '../data/analytics';
 import { compactNumber, hourLabel, integer, money, monthLabel, percent } from '../data/display';
+import { buildGeography, mapPickups, zoneMapName } from '../data/geography';
 import type { Dashboard, ZoneBoundaries } from '../data/types';
 import { ChartData, Panel } from './Ui';
 import type { PlotOption } from './Plot';
 
 const Plot = lazy(() => import('./Plot'));
-const zoneMapName = 'nyc-tlc-zones';
 const teal = '#0b8f87';
 const slate = '#526677';
 const palette = ['#00877e', '#325a7a', '#71cfc2', '#a47630', '#6e6a9c', '#a3bacb', '#bb6a7a'];
@@ -56,15 +56,25 @@ export function DemandCharts({ analytics, dashboard, boundaries }: { analytics: 
   const ranked = [...topZones].reverse();
   const hours = Array.from({ length: 24 }, (_, index) => hourLabel(index));
   const heatmap = analytics.heatmap.flatMap((values, day) => values.map((count, hour) => [hour, day, count]));
-  const zoneNames = new Map(dashboard.zones.map(({ id, name }) => [id, name]));
-  const geographicMaximum = analytics.zones[0]?.count ?? 1;
+  const geography = useMemo(() => boundaries && buildGeography(boundaries, dashboard.zones), [boundaries, dashboard.zones]);
+  const mapped = geography ? mapPickups(geography, analytics.zones) : undefined;
+  const geographicMaximum = mapped?.regions[0]?.count ?? 1;
+  const sharedZones = geography && [...geography.regions.values()]
+    .filter((region) => region.zoneIds.length > 1)
+    .map((region) => region.zoneIds.join('/')).join(', ');
+  const mapDescription = [
+    'NYC TLC pickup zones. Drag to pan and scroll or pinch to zoom.',
+    sharedZones && `Shared boundaries combine TLC zone IDs ${sharedZones}.`,
+    Boolean(mapped?.unmappedTrips) && `${integer(mapped?.unmappedTrips)} pickups have no published boundary.`,
+  ].filter(Boolean).join(' ');
   const mapOption: PlotOption = {
     tooltip: {
       trigger: 'item', renderMode: 'richText',
       formatter: (item) => {
         const point = Array.isArray(item) ? item[0] : item;
-        const name = zoneNames.get(Number(point?.name)) ?? 'Taxi zone';
-        return `${name}\n${integer(Number(point?.value) || 0)} pickups`;
+        const region = geography?.regions.get(Number(point?.name));
+        const ids = region && region.zoneIds.length > 1 ? `\nCombined TLC zones ${region.zoneIds.join(', ')}` : '';
+        return `${region?.name ?? 'Taxi zone'}${ids}\n${integer(Number(point?.value) || 0)} pickups`;
       },
     },
     visualMap: { min: 0, max: geographicMaximum, left: 15, bottom: 10, calculable: false, inRange: { color: ['#e7f2f2', '#86cdbf', '#1e988d', '#06665f'] }, formatter: (value) => compactNumber(Number(value)) },
@@ -73,7 +83,7 @@ export function DemandCharts({ analytics, dashboard, boundaries }: { analytics: 
       layoutCenter: ['52%', '49%'], layoutSize: '91%',
       itemStyle: { areaColor: '#edf3f6', borderColor: '#ffffff', borderWidth: 0.75 },
       emphasis: { label: { show: false }, itemStyle: { areaColor: '#69c7b8' } },
-      data: analytics.zones.map((zone) => ({ name: String(zone.id), value: zone.count })),
+      data: mapped?.regions.map((region) => ({ name: String(region.id), value: region.count })) ?? [],
     }],
   };
 
@@ -124,8 +134,9 @@ export function DemandCharts({ analytics, dashboard, boundaries }: { analytics: 
       action={<span className="chart-key chart-key-blue"><i /> Fare amount</span>}
       headers={['Month', 'Recorded fare']} rows={analytics.months.map((period) => [monthLabel(period.month), money(period.fare)])} />
 
-    {boundaries ? <ChartPanel title="Geographic pickup demand" description="NYC TLC pickup zones. Drag to pan and scroll or pinch to zoom." className="span-7 chart-tall chart-map"
-      option={mapOption} boundaries={boundaries} headers={['Pickup zone', 'Pickups']} rows={analytics.zones.map((zone) => [zone.name, integer(zone.count)])} />
+    {geography && mapped ? <ChartPanel title="Geographic pickup demand" description={mapDescription} className="span-7 chart-tall chart-map"
+      option={mapOption} boundaries={geography.boundaries} headers={['Mapped pickup zone', 'TLC zone IDs', 'Pickups']}
+      rows={mapped.regions.map((region) => [region.name, region.zoneIds.join(', '), integer(region.count)])} />
       : <Panel title="Geographic pickup demand" description="NYC TLC pickup zone boundaries." className="span-7 chart-tall">
         <div className="plot plot-loading"><MapPin aria-hidden="true" />Boundary data is unavailable.</div>
         <ChartData headers={['Pickup zone', 'Pickups']} rows={analytics.zones.map((zone) => [zone.name, integer(zone.count)])} />
