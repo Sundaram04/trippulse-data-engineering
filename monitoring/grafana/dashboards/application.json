@@ -1,0 +1,249 @@
+{
+  "uid": "trippulse-application",
+  "title": "Application Monitoring",
+  "tags": [
+    "TripPulse",
+    "Operations"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Spring Boot readiness",
+      "description": "",
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "probe_success{job=\"http-probe\",service=\"backend\"}",
+          "legendFormat": "API readiness"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "API HTTP request rate",
+      "description": "",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"spring\",uri=~\"/api/v1/.+\",uri!=\"/api/v1/health\"}[5m]))",
+          "legendFormat": "Requests"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "API HTTP 4xx and 5xx rate",
+      "description": "",
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "sum by(status) (rate(http_server_requests_seconds_count{job=\"spring\",uri=~\"/api/v1/.+\",uri!=\"/api/v1/health\",status=~\"[45]..\"}[5m]))",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "API p95 request latency",
+      "description": "",
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by(le) (rate(http_server_requests_seconds_bucket{job=\"spring\",uri=~\"/api/v1/.+\",uri!=\"/api/v1/health\"}[5m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM memory used",
+      "description": "",
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "sum by(area) (jvm_memory_used_bytes{job=\"spring\"})",
+          "legendFormat": "{{area}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "JVM threads (live, daemon, peak)",
+      "description": "",
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "{job=\"spring\",__name__=~\"jvm_threads_(live|daemon|peak)_threads\"}",
+          "legendFormat": "{{__name__}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Java process CPU",
+      "description": "",
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "100 * process_cpu_usage{job=\"spring\"}",
+          "legendFormat": "Process CPU"
+        }
+      ]
+    }
+  ]
+}

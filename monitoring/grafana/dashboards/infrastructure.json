@@ -1,0 +1,216 @@
+{
+  "uid": "trippulse-infrastructure",
+  "title": "Infrastructure Overview",
+  "tags": [
+    "TripPulse",
+    "Operations"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Linux CPU utilization",
+      "description": "",
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[5m])))",
+          "legendFormat": "{{instance}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Linux memory utilization",
+      "description": "",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"})",
+          "legendFormat": "{{instance}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Writable filesystem utilization",
+      "description": "",
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"node\",fstype!~\"tmpfs|overlay|ramfs\"} / node_filesystem_size_bytes{job=\"node\",fstype!~\"tmpfs|overlay|ramfs\"}) and on(instance,device,mountpoint) (node_filesystem_readonly{job=\"node\"} == 0)",
+          "legendFormat": "{{mountpoint}} / {{device}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Service and scrape availability",
+      "description": "1 means available. Exporter reachability and dependency readiness are separate signals.",
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "probe_success{job=\"http-probe\"} or pg_up{job=\"postgres\"} or trippulse_airflow_component_healthy or up{job!~\"http-probe\"}",
+          "legendFormat": "{{__name__}} {{instance}} {{component}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Observed service process restarts (24h)",
+      "description": "Count of observed process starts that changed across scrapes. Inspect Docker for exact per-container restart counts.",
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "changes(process_start_time_seconds{job=~\"prometheus|alertmanager|postgres|node|blackbox|spring\"}[24h])",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Service uptime",
+      "description": "",
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "time() - process_start_time_seconds{job=~\"prometheus|alertmanager|postgres|node|blackbox|spring\"}",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    }
+  ]
+}

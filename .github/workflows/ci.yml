@@ -20,6 +20,8 @@ jobs:
     uses: ./.github/workflows/backend.yml
   frontend:
     uses: ./.github/workflows/frontend.yml
+  operations:
+    uses: ./.github/workflows/operations.yml
   source-checks:
     runs-on: ubuntu-24.04
     steps:

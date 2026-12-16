@@ -35,10 +35,12 @@ public class RequestLoggingFilter extends OncePerRequestFilter {
                 chain.doFilter(request, response);
             } finally {
                 Object matched = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-                LOG.atInfo()
+                int status = response.getStatus();
+                var event = status >= 500 ? LOG.atError() : status >= 400 ? LOG.atWarn() : LOG.atInfo();
+                event
                         .addKeyValue("http_method", request.getMethod())
                         .addKeyValue("http_route", matched == null ? "unmatched" : matched.toString())
-                        .addKeyValue("http_status", response.getStatus())
+                        .addKeyValue("http_status", status)
                         .addKeyValue("duration_ms", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started))
                         .log("HTTP request");
             }

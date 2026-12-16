@@ -1,0 +1,216 @@
+{
+  "uid": "trippulse-pipeline",
+  "title": "Data Pipeline Monitoring",
+  "tags": [
+    "TripPulse",
+    "Operations"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Latest DAG run status",
+      "description": "",
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_dag_state",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latest run task counts",
+      "description": "",
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_tasks",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latest completed run duration",
+      "description": "",
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_run_duration_seconds",
+          "legendFormat": "{{dag}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Last successful execution",
+      "description": "",
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeAsIso"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_last_success_timestamp_seconds * 1000",
+          "legendFormat": "{{dag}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Latest run task retries",
+      "description": "",
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_task_retries",
+          "legendFormat": "{{dag}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Airflow component health",
+      "description": "",
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "trippulse-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "trippulse-prometheus"
+          },
+          "expr": "trippulse_airflow_component_healthy",
+          "legendFormat": "{{component}}"
+        }
+      ]
+    }
+  ]
+}

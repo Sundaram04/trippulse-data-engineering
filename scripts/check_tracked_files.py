@@ -5,7 +5,7 @@ import sys
 from pathlib import Path, PurePosixPath
 
 MAX_FILE_BYTES = 10_000_000
-FORBIDDEN_DIRS = {".runtime", "node_modules", "target", "dist", "coverage", ".git", "__pycache__"}
+FORBIDDEN_DIRS = {".runtime", "node_modules", "target", "dist", "coverage", ".git", "__pycache__", "backups", "logs"}
 TOKEN = re.compile(rb"(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)")
 
 

@@ -6,8 +6,9 @@ COPY --from=spark-java /opt/java/openjdk /opt/java/openjdk
 RUN apt-get update \
     && apt-get install -y --no-install-recommends postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /opt/trippulse/work \
-    && chown -R airflow:0 /opt/trippulse
+    && mkdir -p /opt/trippulse/work /opt/airflow/private \
+    && chown -R airflow:0 /opt/trippulse /opt/airflow/private \
+    && chmod 0770 /opt/airflow/private
 
 USER airflow
 WORKDIR /opt/trippulse
@@ -20,6 +21,7 @@ COPY --chown=airflow:0 orchestration orchestration
 COPY --chown=airflow:0 database database
 COPY --chown=airflow:0 data data
 COPY --chown=airflow:0 scripts scripts
+COPY --chown=airflow:0 monitoring/airflow_exporter.py monitoring/airflow_exporter.py
 
 ENV JAVA_HOME=/opt/java/openjdk \
     PATH=/opt/java/openjdk/bin:$PATH \

@@ -17,21 +17,29 @@ def parameters(context):
     run = context["dag_run"]
     config = dict(run.conf or {})
     return (
-        batch_month(str(run.run_type), context.get("data_interval_start"), config),
+        batch_month(run.run_type, context.get("data_interval_start"), config),
         audit_run_key(run.run_id, config),
         sample_size(config),
     )
 
 
 def report_failure(context):
+    task_id = context["task_instance"].task_id
+    error_type = type(context.get("exception")).__name__
+    LOGGER.error("event=task_failed task_id=%s exception_type=%s", task_id, error_type)
     try:
         month, run_key, _ = parameters(context)
-        task_id = context["task_instance"].task_id
-        error = context.get("exception")
-        detail = f"{task_id} failed ({type(error).__name__})"
+        detail = f"{task_id} failed ({error_type})"
         record_failure(month, run_key, detail)
-    except Exception:
-        LOGGER.exception("Unable to persist the task failure in the warehouse audit")
+    except Exception as error:
+        LOGGER.error("event=task_failure_audit_failed task_id=%s exception_type=%s",
+                     task_id, type(error).__name__)
+
+
+def report_retry(context):
+    instance = context["task_instance"]
+    LOGGER.warning("event=task_retry task_id=%s try_number=%s exception_type=%s",
+                   instance.task_id, instance.try_number, type(context.get("exception")).__name__)
 
 
 def create_stage(stage):
@@ -62,6 +70,7 @@ with DAG(
         "retry_exponential_backoff": True,
         "max_retry_delay": timedelta(minutes=3),
         "on_failure_callback": report_failure,
+        "on_retry_callback": report_retry,
     },
     tags=["trippulse", "nyc-tlc", "warehouse"],
 ) as nyc_taxi_monthly_etl:

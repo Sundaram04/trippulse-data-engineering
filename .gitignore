@@ -26,3 +26,5 @@ airflow/logs/
 .warehouse-test-deps/
 coverage/
 *.log
+/logs/
+/backups/

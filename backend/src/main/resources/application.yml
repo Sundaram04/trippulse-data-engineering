@@ -34,10 +34,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: ${TRIPPULSE_ACTUATOR_ENDPOINTS:health}
   endpoint:
     health:
       show-details: never
+      show-components: never
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 5ms
+      maximum-expected-value:
+        http.server.requests: 10s
 
 springdoc:
   paths-to-match: /api/v1/**

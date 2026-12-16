@@ -8,18 +8,18 @@ docker compose up -d --build --wait postgres airflow backend
 docker compose ps -a
 ~~~
 
-The host creates .env once using random per-service credentials. Keep its credentials with the PostgreSQL volume. PostgreSQL, Airflow and Spring Boot ports bind to loopback. Open [Airflow](http://localhost:8088) and [Swagger](http://localhost:8080/swagger-ui.html). The Airflow standalone container creates the admin credentials. The generated password file is under /opt/airflow. Read it privately. Downloaded files and run output are stored under .runtime.
+The host creates .env once using random per-service credentials. Keep its credentials with the PostgreSQL volume. PostgreSQL, Airflow and Spring Boot ports bind to loopback. Open [Airflow](http://localhost:8088) and [Swagger](http://localhost:8080/swagger-ui.html). The Airflow standalone container creates the local admin credential in the private `/opt/airflow/private/simple_auth_manager_passwords.json` file before startup. Read it privately with `docker compose exec -T airflow cat /opt/airflow/private/simple_auth_manager_passwords.json`. Downloaded files and run output are stored under .runtime.
 
 Historical-only mode scopes the schedule to the reproducible 2024 backfill. For an operational schedule, set TRIPPULSE_HISTORICAL_ONLY=0 before starting Airflow. The scheduled mapping allows two months for TLC publication after the month covered by the Airflow data interval. If publication is delayed beyond that window, inspect source availability and rerun the failed stage when the file appears.
 
 ## Run a month or the full backfill
 
 ~~~bash
-docker compose exec -T airflow airflow dags trigger nyc_taxi_monthly_etl --conf '{"month":"2024-01"}'
+docker compose exec -T airflow airflow dags trigger nyc_taxi_monthly_etl --logical-date 2024-01-15T00:00:00+00:00 --conf '{"month":"2024-01"}'
 docker compose exec -T airflow airflow dags list-runs nyc_taxi_monthly_etl -o table
 ~~~
 
-The six historical months are Airflow backfills from January through June 2024. The verifier creates an initial and a second backfill against one database and waits for the task and audit results.
+The six historical months are Airflow backfills from January through June 2024. In historical-only mode, use a distinct logical date inside the DAG's January–June window for each manual execution. A later logical date can produce a run with no task instances. The verifier creates an initial and a second backfill against one database and waits for the task and audit results.
 
 ~~~bash
 docker compose exec -T airflow python scripts/backfill.py --output /opt/trippulse/work/reconciliation.json

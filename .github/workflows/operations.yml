@@ -1,0 +1,38 @@
+name: Operations Integration
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  operations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: trippulse-platform-ci
+      TRIPPULSE_RUNTIME_DIR: ./.runtime/operations-ci
+      TRIPPULSE_LOG_DIR: ./.runtime/operations-ci-logs
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test Linux checks
+        run: bash tests/operations/health_test.sh
+      - name: Start the disposable monitoring fixture
+        run: |
+          python scripts/init_env.py --historical-only --fixtures
+          mkdir -p "$TRIPPULSE_RUNTIME_DIR"
+          bash scripts/operations/start_platform.sh
+      - name: Exercise monitoring and recovery
+        run: |
+          bash tests/operations/airflow_drill.sh
+          bash tests/operations/integration.sh
+      - name: Show Compose state
+        if: failure()
+        run: docker compose --profile monitoring ps -a
+      - name: Tear down the disposable fixture
+        if: always()
+        run: if test -f .env; then docker compose --profile monitoring down --volumes; fi

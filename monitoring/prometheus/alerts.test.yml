@@ -1,0 +1,127 @@
+rule_files:
+  - alerts.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="http-probe",service="backend"}'
+        values: '0+0x12'
+      - series: 'probe_success{job="http-probe",service="grafana"}'
+        values: '0+0x12'
+      - series: 'pg_up{job="postgres"}'
+        values: '0+0x12'
+      - series: 'up{job="spring"}'
+        values: '0+0x12'
+      - series: 'node_cpu_seconds_total{mode="idle",job="node",instance="node"}'
+        values: '0+5x12'
+      - series: 'node_memory_MemAvailable_bytes{job="node",instance="node"}'
+        values: '5+0x12'
+      - series: 'node_memory_MemTotal_bytes{job="node",instance="node"}'
+        values: '100+0x12'
+      - series: 'node_filesystem_avail_bytes{job="node",instance="node",device="lab",mountpoint="/lab",fstype="ext4"}'
+        values: '10+0x12'
+      - series: 'node_filesystem_size_bytes{job="node",instance="node",device="lab",mountpoint="/lab",fstype="ext4"}'
+        values: '100+0x12'
+      - series: 'node_filesystem_readonly{job="node",instance="node",device="lab",mountpoint="/lab",fstype="ext4"}'
+        values: '0+0x12'
+      - series: 'http_server_requests_seconds_count{job="spring",uri="/api/v1/trips",status="500"}'
+        values: '0+4x12'
+      - series: 'http_server_requests_seconds_bucket{job="spring",uri="/api/v1/trips",le="0.75"}'
+        values: '0+0x12'
+      - series: 'http_server_requests_seconds_bucket{job="spring",uri="/api/v1/trips",le="2"}'
+        values: '0+4x12'
+      - series: 'http_server_requests_seconds_bucket{job="spring",uri="/api/v1/trips",le="+Inf"}'
+        values: '0+4x12'
+      - series: 'trippulse_airflow_component_healthy{component="scheduler"}'
+        values: '0+0x12'
+      - series: 'trippulse_airflow_dag_state{dag="nyc_taxi_monthly_etl",state="failed"}'
+        values: '1+0x12'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SpringBootUnavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: SpringBootUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, job: http-probe, service: backend}
+            exp_annotations: {summary: "Spring API readiness probe failed"}
+      - eval_time: 0m
+        alertname: PostgreSQLUnavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: PostgreSQLUnavailable
+        exp_alerts:
+          - exp_labels: {severity: critical, job: postgres}
+            exp_annotations: {summary: "PostgreSQL observer cannot connect"}
+      - eval_time: 0m
+        alertname: PrometheusTargetDown
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: PrometheusTargetDown
+        exp_alerts:
+          - exp_labels: {severity: warning, job: spring}
+            exp_annotations: {summary: "Prometheus cannot scrape this target"}
+      - eval_time: 0m
+        alertname: GrafanaUnavailable
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: GrafanaUnavailable
+        exp_alerts:
+          - exp_labels: {severity: warning, job: http-probe, service: grafana}
+            exp_annotations: {summary: "Grafana health probe failed"}
+      - eval_time: 0m
+        alertname: HighCPUUtilization
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HighCPUUtilization
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: node}
+            exp_annotations: {summary: "Linux CPU utilization exceeds 85%"}
+      - eval_time: 0m
+        alertname: HighMemoryUtilization
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HighMemoryUtilization
+        exp_alerts:
+          - exp_labels: {severity: warning, job: node, instance: node}
+            exp_annotations: {summary: "Linux memory utilization exceeds 90%"}
+      - eval_time: 0m
+        alertname: HighDiskUtilization
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HighDiskUtilization
+        exp_alerts:
+          - exp_labels: {severity: warning, job: node, instance: node, device: lab, mountpoint: /lab, fstype: ext4}
+            exp_annotations: {summary: "A writable Linux filesystem exceeds 85% utilization"}
+      - eval_time: 0m
+        alertname: ExcessiveHTTP5xx
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: ExcessiveHTTP5xx
+        exp_alerts:
+          - exp_labels: {severity: critical}
+            exp_annotations: {summary: "Five or more API 5xx responses in five minutes"}
+      - eval_time: 0m
+        alertname: HighAPILatency
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: HighAPILatency
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: {summary: "API p95 exceeds 750 ms with sufficient traffic"}
+      - eval_time: 0m
+        alertname: AirflowPipelineFailure
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: AirflowPipelineFailure
+        exp_alerts:
+          - exp_labels: {severity: critical, dag: nyc_taxi_monthly_etl, state: failed}
+            exp_annotations: {summary: "Latest TripPulse run contains a failure"}
+      - eval_time: 0m
+        alertname: AirflowComponentUnhealthy
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: AirflowComponentUnhealthy
+        exp_alerts:
+          - exp_labels: {severity: warning, component: scheduler}
+            exp_annotations: {summary: "Airflow health or metadata query failed"}

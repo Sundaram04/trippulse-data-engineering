@@ -1,0 +1,9 @@
+# Install via crontab -e for the Linux user who owns the checkout and Docker context.
+# Replace /srv/trippulse with the absolute repository path before installing.
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin
+MAILTO=""
+*/5 * * * * /usr/bin/flock -n /srv/trippulse/logs/.system.lock /bin/bash /srv/trippulse/scripts/monitoring/system_health_check.sh
+*/5 * * * * /usr/bin/flock -n /srv/trippulse/logs/.service.lock /bin/bash /srv/trippulse/scripts/monitoring/service_health_check.sh
+12 * * * * /usr/bin/flock -n /srv/trippulse/logs/.report.lock /bin/bash /srv/trippulse/scripts/monitoring/generate_health_report.sh
+25 2 * * * /usr/sbin/logrotate -s /srv/trippulse/logs/.logrotate.status /srv/trippulse/ops/logrotate/trippulse.conf

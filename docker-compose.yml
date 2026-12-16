@@ -1,12 +1,21 @@
 name: trippulse
 
+x-runtime: &runtime
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: local
+    options:
+      max-size: '10m'
+      max-file: '3'
+
 x-airflow-common: &airflow-common
   image: trippulse-airflow:3.4.1
   user: '${TRIPPULSE_AIRFLOW_UID:-50000}:0'
   build:
     context: .
     dockerfile: airflow/Dockerfile
-  environment:
+  environment: &airflow-environment
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__CORE__DAGS_FOLDER: /opt/trippulse/airflow/dags
     AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
@@ -24,12 +33,17 @@ x-airflow-common: &airflow-common
     TRIPPULSE_FIXTURE_DIR: ${TRIPPULSE_FIXTURE_DIR:-}
     TRIPPULSE_READER_PASSWORD: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
   volumes:
-    - ./.runtime:/opt/trippulse/work
+    - ${TRIPPULSE_RUNTIME_DIR:-./.runtime}:/opt/trippulse/work
+  cpus: ${TRIPPULSE_AIRFLOW_CPUS:-4}
+  mem_limit: ${TRIPPULSE_AIRFLOW_MEMORY:-4g}
   init: true
 
 services:
   postgres:
+    <<: *runtime
     image: postgres:17.9-bookworm@sha256:47f917f7409eacd22fc5dfb1dee634e1b55cf0c01d1a7eb701be2227a03e0641
+    cpus: ${TRIPPULSE_POSTGRES_CPUS:-2}
+    mem_limit: ${TRIPPULSE_POSTGRES_MEMORY:-1g}
     environment:
       POSTGRES_DB: trippulse
       POSTGRES_USER: trippulse
@@ -55,36 +69,207 @@ services:
         condition: service_healthy
 
   airflow:
-    <<: *airflow-common
-    command: ['airflow', 'standalone']
+    <<: [*airflow-common, *runtime]
+    command: ['bash', '-ec', 'python airflow/bootstrap_standalone.py']
+    environment:
+      <<: *airflow-environment
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_PASSWORDS_FILE: /opt/airflow/private/simple_auth_manager_passwords.json
+    volumes:
+      - ${TRIPPULSE_RUNTIME_DIR:-./.runtime}:/opt/trippulse/work
+      - airflow_logs:/opt/airflow/logs
+      - airflow_auth:/opt/airflow/private
     ports:
       - '127.0.0.1:${TRIPPULSE_AIRFLOW_PORT:-8088}:8080'
     depends_on:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8080/api/v2/monitor/health']
+      test: ['CMD', 'python', '-m', 'monitoring.airflow_exporter', '--check-health']
       interval: 10s
       timeout: 5s
       retries: 18
       start_period: 25s
 
   backend:
+    <<: *runtime
     build: ./backend
+    cpus: ${TRIPPULSE_API_CPUS:-2}
+    mem_limit: ${TRIPPULSE_API_MEMORY:-768m}
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/trippulse
       SPRING_DATASOURCE_USERNAME: trippulse_reader
       SPRING_DATASOURCE_PASSWORD: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
+      MANAGEMENT_SERVER_PORT: '8081'
+      TRIPPULSE_ACTUATOR_ENDPOINTS: health,prometheus
     ports:
       - '127.0.0.1:${TRIPPULSE_API_PORT:-8080}:8080'
     depends_on:
       migrate:
         condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://127.0.0.1:8080/api/v1/health']
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 30s
 
   frontend:
+    <<: *runtime
     build: ./frontend
+    cpus: 0.5
+    mem_limit: 128m
     ports:
-      - '127.0.0.1:${TRIPPULSE_WEB_PORT:-4173}:80'
+      - '127.0.0.1:${TRIPPULSE_WEB_PORT:-4173}:8080'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:8080/']
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  prometheus:
+    <<: *runtime
+    profiles: [monitoring]
+    image: prom/prometheus:v3.17.0
+    cpus: 1
+    mem_limit: 512m
+    cap_drop: [ALL]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    ports:
+      - '127.0.0.1:${TRIPPULSE_PROMETHEUS_PORT:-9090}:9090'
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:9090/-/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  grafana:
+    <<: *runtime
+    profiles: [monitoring]
+    image: grafana/grafana:12.4.6
+    cpus: 1
+    mem_limit: 384m
+    cap_drop: [ALL]
+    entrypoint: ['/bin/sh', '-ec', 'test -n "$$GF_SECURITY_ADMIN_PASSWORD" || { echo "Run python scripts/init_env.py --add-monitoring"; exit 2; }; exec /run.sh']
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${TRIPPULSE_GRAFANA_ADMIN_PASSWORD:-}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    ports:
+      - '127.0.0.1:${TRIPPULSE_GRAFANA_PORT:-3000}:3000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/trippulse-dashboards:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  alertmanager:
+    <<: *runtime
+    profiles: [monitoring]
+    image: prom/alertmanager:v0.30.0
+    cpus: 0.5
+    mem_limit: 128m
+    cap_drop: [ALL]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+      - --cluster.listen-address=
+    ports:
+      - '127.0.0.1:${TRIPPULSE_ALERTMANAGER_PORT:-9093}:9093'
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:9093/-/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  node-exporter:
+    <<: *runtime
+    profiles: [monitoring]
+    image: prom/node-exporter:v1.13.1
+    cpus: 0.5
+    mem_limit: 96m
+    cap_drop: [ALL]
+    read_only: true
+    command:
+      - --path.rootfs=/host
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.filesystem
+      - --collector.loadavg
+      - --collector.stat
+    volumes:
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+
+  postgres-exporter:
+    <<: *runtime
+    profiles: [monitoring]
+    image: prometheuscommunity/postgres-exporter:v0.19.1
+    cpus: 0.5
+    mem_limit: 96m
+    cap_drop: [ALL]
+    read_only: true
+    command: ['--disable-default-metrics']
+    environment:
+      DATA_SOURCE_URI: postgres:5432/trippulse?sslmode=disable&connect_timeout=3
+      DATA_SOURCE_USER: trippulse_reader
+      DATA_SOURCE_PASS: ${TRIPPULSE_READER_PASSWORD:?Run python scripts/init_env.py}
+
+  blackbox-exporter:
+    <<: *runtime
+    profiles: [monitoring]
+    image: prom/blackbox-exporter:v0.30.0
+    cpus: 0.5
+    mem_limit: 96m
+    cap_drop: [ALL]
+    read_only: true
+    command: ['--config.file=/etc/blackbox_exporter/config.yml']
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+
+  airflow-exporter:
+    <<: *runtime
+    profiles: [monitoring]
+    image: trippulse-airflow:3.4.1
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    user: '${TRIPPULSE_AIRFLOW_UID:-50000}:0'
+    entrypoint: ['python', '-m', 'monitoring.airflow_exporter']
+    cpus: 0.5
+    mem_limit: 160m
+    cap_drop: [ALL]
+    read_only: true
+    init: true
+    environment:
+      PYTHONDONTWRITEBYTECODE: '1'
+      AIRFLOW_HEALTH_URL: http://airflow:8080/api/v2/monitor/health
+      AIRFLOW_METADATA_PASSWORD: ${TRIPPULSE_AIRFLOW_DB_PASSWORD:?Run python scripts/init_env.py}
 
 volumes:
   postgres_data:
+  airflow_logs:
+  airflow_auth:
+  prometheus_data:
+  grafana_data:
+  alertmanager_data:

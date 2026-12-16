@@ -2,6 +2,8 @@ from pathlib import Path
 from runpy import run_path
 from types import SimpleNamespace
 
+from airflow.sdk.api.datamodels._generated import DagRunType
+
 from etl.pipeline import STAGES
 
 
@@ -32,3 +34,11 @@ def test_failure_callback_records_stage_and_run_without_exception_secrets(monkey
         "exception": ValueError("private failure details"),
     })
     assert failures == [("2024-01", "manual-test", "validate_schema failed (ValueError)")]
+
+
+def test_manual_run_preserves_sdk_run_type_when_parsing_task_parameters():
+    parameters = run_path(str(DAG_PATH))["parameters"]
+    run = SimpleNamespace(run_type=DagRunType.MANUAL, run_id="manual__fixture",
+                          conf={"month": "2024-01", "sample_size": 12})
+
+    assert parameters({"dag_run": run}) == ("2024-01", "manual__fixture", 12)

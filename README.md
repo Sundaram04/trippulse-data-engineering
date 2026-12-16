@@ -2,6 +2,8 @@
 
 TripPulse is Sundaram Pandey's data engineering and analytics portfolio project. It answers **when and where Yellow Taxi pickups concentrate**, with the data quality evidence beside the demand analysis. Operations teams can use those patterns to investigate staffing windows, airport flows and pickup coverage.
 
+A local operations profile adds live infrastructure, API and pipeline monitoring, Linux health checks, alerting and an isolated PostgreSQL restore exercise.
+
 [![Continuous integration](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/ci.yml/badge.svg)](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/ci.yml)
 [![Historical backfill](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/full-etl.yml/badge.svg)](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/full-etl.yml)
 [![GitHub Pages deployment](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/pages.yml/badge.svg)](https://github.com/Sundaram04/trippulse-data-engineering/actions/workflows/pages.yml)
@@ -43,6 +45,12 @@ flowchart LR
   AF -. Orchestrates .-> SP
   AF -. Orchestrates .-> PG
   CI[GitHub Actions] -. Executes checks and deploys .-> PAGES
+  API -. Actuator metrics .-> PROM[Prometheus]
+  PG -. PostgreSQL exporter .-> PROM
+  AF -. Airflow health and metadata .-> PROM
+  HOST[Linux host and service probes] -. Exporters .-> PROM
+  PROM --> GRAF[Grafana dashboards]
+  PROM --> ALERT[Local Alertmanager]
 ~~~
 
 The Compose deployment serves PostgreSQL, Airflow, the Java API and the dashboard on loopback. GitHub Actions runs temporary services and publishes only the validated snapshot and site assets. Hosted pages have no connection to a live Java process.
@@ -64,6 +72,29 @@ docker compose exec -T airflow python scripts/backfill.py --output /opt/trippuls
 - Start the dashboard with `docker compose up -d --build frontend`. Copy a validated release artifact into `frontend/public/data` before building to explore the measured snapshot locally.
 - The full [runbook](docs/runbooks/operations.md) covers single-month runs, tests, recovery, performance measurements, snapshot export and redeployment.
 
+## Operate and monitor TripPulse
+
+For a fresh checkout, generate .env as above. For an existing checkout without a Grafana credential, run `python scripts/init_env.py --add-monitoring` once. Start the full profile from Linux, WSL or PowerShell.
+
+~~~bash
+docker compose --profile monitoring up -d --build --wait --wait-timeout 240
+~~~
+
+Open [Prometheus Targets](http://localhost:9090/targets), [Grafana](http://localhost:3000) or [Alertmanager](http://localhost:9093). Sign into Grafana as `admin` with its local setup password and open the **TripPulse Operations** folder.
+
+- [Install and configure](docs/operations/installation.md) · [Architecture](docs/operations/architecture.md) · [Metric reference](docs/operations/monitoring-guide.md)
+- [Linux schedules and log rotation](docs/operations/linux-administration.md) · [Bash commands](docs/operations/bash-scripts.md) · [Docker operations](docs/operations/docker-operations.md)
+- [Dashboards](docs/operations/grafana-dashboards.md) · [Alerts](docs/operations/alerting-guide.md) · [Incident drills](docs/operations/incident-response.md) · [Backups](docs/operations/backup-and-recovery.md)
+- [Troubleshooting](docs/operations/troubleshooting.md) · [Maintenance](docs/operations/maintenance-runbook.md) · [Interview practice](docs/operations/interview-preparation.md)
+- [Implementation and verification report](docs/operations/implementation-report.md) · [Repository audit and PhonePe role mapping](docs/operations/repository-audit.md) · [Approval-only proposals](docs/operations/additional-improvements.md)
+
+**Screenshot checklist** for a local demonstration
+
+- Prometheus Targets with real scrapes, plus an API readiness query.
+- Grafana infrastructure, application and pipeline dashboards after API traffic and a completed fixture DAG.
+- Alertmanager during the isolated API outage, followed by its resolution.
+- Linux health report and successful isolated archive restore with local identifiers and paths redacted.
+
 ## Measured release
 
 The January–June 2024 Airflow backfill processed **1,200,000 input rows**. It accepted **1,196,128 unique trips (99.68%)**, rejected **3,872 rows**, and classified **0 rows as duplicates**. The 18:00 NYC pickup hour was busiest with **85,776 trips**. Midtown Center led pickup zones with **56,418 trips**.
@@ -82,6 +113,6 @@ The January–June 2024 Airflow backfill processed **1,200,000 input rows**. It 
 - React, TypeScript, Vite, Tailwind and ECharts render a browser-only snapshot. Playwright covers navigation, filters, charts and desktop/mobile layout.
 - GitHub Actions separates fixture CI, quality checks, backend integration, frontend tests, the full backfill and Pages deployment. The scheduled workflow rebuilds the published historical scope and refreshes evidence.
 
-A production expansion could add sample weights or use complete files, add automated alerts to a monitoring platform, and revisit warehouse partitioning as the time span grows.
+A data expansion could add sample weights or use complete files and revisit warehouse partitioning as the time span grows.
 
 Code is [MIT licensed](LICENSE). The public trip data and boundaries are attributed to the NYC Taxi and Limousine Commission and NYC Open Data.
