@@ -1,10 +1,10 @@
 # INC-003 · Airflow task failure
 
-**Scenario and cause.** Hide the bundled January fixture inside the disposable Airflow container. The first stage reports a missing source, retries and ultimately fails. Keep the file hidden until the run becomes failed and the alert fires.
+**Scenario and cause.** Hide the January fixture in the disposable lab’s writable runtime directory. The first stage reports a missing source, retries and ultimately fails. Keep the file hidden until the run becomes failed and the alert fires.
 
 ```bash
 test "$COMPOSE_PROJECT_NAME" = trippulse-platform-incident
-docker compose exec -T airflow sh -ec 'test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/data/fixtures; cd "$TRIPPULSE_FIXTURE_DIR"; mv yellow_tripdata_2024-01.parquet yellow_tripdata_2024-01.parquet.drill'
+docker compose exec -T airflow sh -ec 'test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/work/incident-fixtures; cd "$TRIPPULSE_FIXTURE_DIR"; mv yellow_tripdata_2024-01.parquet yellow_tripdata_2024-01.parquet.drill'
 now=$(date -u +%s)
 start=$(date -u -d 2024-02-01 +%s)
 logical=$(date -u -d "@$((start + now % 8640000))" +%Y-%m-%dT%H:%M:%S+00:00)

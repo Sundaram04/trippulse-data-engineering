@@ -13,10 +13,12 @@ export COMPOSE_PROJECT_NAME=trippulse-platform-incident
 export COMPOSE_ENV_FILES=.runtime/incident-lab/.env
 export TRIPPULSE_RUNTIME_DIR=./.runtime/incident-lab/.runtime
 export TRIPPULSE_LOG_DIR="$PWD/.runtime/incident-lab/logs"
+export TRIPPULSE_FIXTURE_DIR=/opt/trippulse/work/incident-fixtures
 export TRIPPULSE_DB_PORT=25434 TRIPPULSE_API_PORT=28080 TRIPPULSE_AIRFLOW_PORT=28088
 export TRIPPULSE_WEB_PORT=24173 TRIPPULSE_PROMETHEUS_PORT=29090
 export TRIPPULSE_GRAFANA_PORT=23000 TRIPPULSE_ALERTMANAGER_PORT=29093
 bash scripts/operations/start_platform.sh
+docker compose exec -T airflow python -m etl fixtures --output "$TRIPPULSE_FIXTURE_DIR"
 docker compose ps -a
 ```
 

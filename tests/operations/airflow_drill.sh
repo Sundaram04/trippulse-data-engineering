@@ -17,7 +17,7 @@ prom=$(http_base prometheus 9090 9090)
 
 restore_source() {
     compose exec -T airflow sh -ec '
-        test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/data/fixtures
+        test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/work/incident-fixtures
         cd "$TRIPPULSE_FIXTURE_DIR"
         if test -f yellow_tripdata_2024-01.parquet.ops-drill; then
             mv yellow_tripdata_2024-01.parquet.ops-drill yellow_tripdata_2024-01.parquet
@@ -49,9 +49,10 @@ check_metric() {
 }
 
 compose exec -T airflow sh -ec '
-    test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/data/fixtures
+    test "$TRIPPULSE_FIXTURE_DIR" = /opt/trippulse/work/incident-fixtures
+    test ! -e "$TRIPPULSE_FIXTURE_DIR/yellow_tripdata_2024-01.parquet.ops-drill"
+    python -m etl fixtures --output "$TRIPPULSE_FIXTURE_DIR"
     cd "$TRIPPULSE_FIXTURE_DIR"
-    test ! -e yellow_tripdata_2024-01.parquet.ops-drill
     mv yellow_tripdata_2024-01.parquet yellow_tripdata_2024-01.parquet.ops-drill
 '
 trap 'restore_source || :' EXIT

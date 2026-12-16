@@ -12,6 +12,7 @@ jobs:
       COMPOSE_PROJECT_NAME: trippulse-platform-ci
       TRIPPULSE_RUNTIME_DIR: ./.runtime/operations-ci
       TRIPPULSE_LOG_DIR: ./.runtime/operations-ci-logs
+      TRIPPULSE_FIXTURE_DIR: /opt/trippulse/work/incident-fixtures
     steps:
       - uses: actions/checkout@v6
         with:
